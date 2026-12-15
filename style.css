@@ -200,4 +200,5 @@ button { font: inherit; color: inherit; }
 #calib .bar { height: 8px; border-radius: 4px; background: #1d1d1d; overflow: hidden; }
 #calib .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .1s; }
 #calib .fine { color: var(--muted); font-size: 11px; margin-top: 12px; }
+#calib #calibSkip { margin-top: 14px; }
 #gesture small { font-weight: 400; opacity: .7; margin-left: 4px; }

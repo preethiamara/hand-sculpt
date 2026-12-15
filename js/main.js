@@ -75,7 +75,9 @@ floor.receiveShadow = true;
 scene.add(floor);
 
 const morph = new MorphMesh(28);
-const material = new THREE.MeshStandardMaterial({ color: 0xbdbdbd, roughness: 0.45, metalness: 0.05, flatShading: true });
+const material = new THREE.MeshStandardMaterial({ color: 0xbdbdbd, roughness: 0.45, metalness: 0.05, flatShading: true,
+  // pushed back slightly so the wireframe overlay draws on top instead of flickering through the surface
+  polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 const mesh = new THREE.Mesh(morph.geometry, material);
 mesh.castShadow = true;
 scene.add(mesh);
@@ -392,10 +394,11 @@ const ACTIONS = {
   undo, reset: resetAll, export: exportOBJ,
   front: () => viewTo('front'), side: () => viewTo('side'), top: () => viewTo('top'), angle: () => viewTo('angle'),
   center: () => { pushUndo(); mesh.position.set(0, 0, 0); toast('Centered'); },
-  wire: () => { wire.visible = !wire.visible; $('[data-action=wire]').classList.toggle('on', wire.visible); },
+  wire: () => { wire.visible = !wire.visible; $('[data-action=wire]').classList.toggle('on', wire.visible); toast(wire.visible ? 'Wireframe on' : 'Wireframe off'); },
   shading: () => {
     material.flatShading = !material.flatShading; material.needsUpdate = true;
     $('[data-action=shading]').textContent = material.flatShading ? '◆ Flat' : '● Smooth';
+    toast(material.flatShading ? 'Flat shading: faceted' : 'Smooth shading');
   },
   swap: () => {
     tracker.swap = !tracker.swap;
@@ -421,7 +424,7 @@ async function startCamera() {
     await tracker.init((m) => setStatus(m, 'busy'));
     setStatus('Raise both hands: left (blue) navigates, right (orange) sculpts', 'ok');
     toast('Hand tracking on');
-    if (!tracker.calib) runCalibration();
+    runCalibration();
   } catch (err) {
     console.error(err);
     $('#camwrap').classList.remove('on');
@@ -438,6 +441,7 @@ function runCalibration() {
   card.classList.add('show');
   $('#calibMsg').textContent = 'Raise only your RIGHT hand, palm facing the screen, and hold it still.';
   $('#calibBar').style.width = '0%';
+  $('#calibSkip').style.display = tracker.calib ? '' : 'none';
   tracker.onCalib = (e) => {
     if (e.done) {
       card.classList.remove('show');
@@ -451,6 +455,13 @@ function runCalibration() {
   tracker.startCalibration();
 }
 ACTIONS.calibrate = runCalibration;
+function skipCalibration() {
+  if (!tracker.calibrating || !tracker.calib) return;
+  tracker.cancelCalibration();
+  $('#calib').classList.remove('show');
+  toast('Kept your last calibration');
+}
+ACTIONS.calibSkip = skipCalibration;
 
 // ───────────────────────── Hand input ─────────────────────────
 
@@ -588,7 +599,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'w') ACTIONS.wire();
   else if (k === 'f') ACTIONS.shading();
   else if (k === 'h' || k === '?') ACTIONS.help();
-  else if (k === 'escape') $('#help').classList.remove('show');
+  else if (k === 'escape') { $('#help').classList.remove('show'); skipCalibration(); }
 });
 
 addEventListener('resize', () => {

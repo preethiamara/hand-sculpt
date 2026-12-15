@@ -94,6 +94,7 @@ export class HandTracker {
   }
 
   startCalibration() { this.calibrating = true; this.calibRun = null; }
+  cancelCalibration() { this.calibrating = false; this.calibRun = null; }
 
   _calibrate(hands, labels) {
     if (hands.length !== 1 || !labels[0]) { this.calibRun = null; this.onCalib({ progress: 0, hands: hands.length }); return; }

@@ -17,8 +17,8 @@ Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow c
 
 | Gesture | Action |
 |---|---|
-| ✋ Open hand | Point at the menus; hover ~0.65s on a tool/shape to select it |
-| 🤏 Pinch on a button | Press it (Undo, Reset, views, wireframe, export…) |
+| ✋ Open hand | Point at the menus; hover ~0.65s on a tool, shape, view or display button to press it |
+| 🤏 Pinch on a button | Press it right away. Undo, Reset, ⇄ and OBJ only respond to a pinch, so they can't be hit by accident |
 | 🤏 Pinch + drag in space | Rotate (relative to your view, works at any angle; short inertia after release) |
 | 🤏 Pinch + turn wrist | Roll around the view axis |
 | ✊ Fist | Grab the object. It follows your hand left/right (X) and up/down (Y), and toward/away from the camera (Z). An XYZ gizmo and coordinates show while you hold it |
@@ -36,7 +36,9 @@ Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow c
 | ✋ Open hand | Hover only |
 
 The right hand never presses menu buttons. The camera preview shows the gesture detected for each hand; bright fingertip dots mean "extended".
-**Calibration:** the first time you start the camera, the app asks you to raise only your right hand for about a second. That teaches it which hand is which on your camera, and it remembers the result. Redo it any time with **✋ Calibrate** in the left menu. **⇄** swaps the two hands' jobs if you'd rather sculpt with your left hand.
+**Calibration:** every time you start the camera, the app asks you to raise only your right hand for about a second. That teaches it which hand is which on your camera. If you've calibrated before, you can press **Skip** (or Esc) to keep the last result. Redo it any time with **✋ Calibrate** in the left menu.
+
+**Display:** **▦ Wire** shows the mesh's wireframe over the surface; **◆ Flat / ● Smooth** switches between faceted and smooth shading. **⇄** swaps the two hands' jobs if you'd rather sculpt with your left hand.
 
 The camera preview shows each hand's gesture and its pinch `gap`; a pinch registers below 0.32 (`PINCH_ON` in `gestures.js`).
 

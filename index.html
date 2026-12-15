@@ -37,15 +37,15 @@
       <button class="btn hx" data-action="undo">↶ Undo</button>
       <button class="btn hx" data-action="reset">⟲ Reset</button>
       <div class="group">View</div>
-      <button class="btn hx" data-action="front">Front</button>
-      <button class="btn hx" data-action="side">Side</button>
-      <button class="btn hx" data-action="top">Top</button>
-      <button class="btn hx" data-action="angle">3/4 view</button>
-      <button class="btn hx" data-action="center">⌖ Center</button>
+      <button class="btn hx" data-action="front" data-dwell>Front</button>
+      <button class="btn hx" data-action="side" data-dwell>Side</button>
+      <button class="btn hx" data-action="top" data-dwell>Top</button>
+      <button class="btn hx" data-action="angle" data-dwell>3/4 view</button>
+      <button class="btn hx" data-action="center" data-dwell>⌖ Center</button>
       <div class="group">Display</div>
-      <button class="btn hx" data-action="wire">▦ Wire</button>
-      <button class="btn hx" data-action="shading">◆ Flat</button>
-      <button class="btn hx" data-action="calibrate">✋ Calibrate</button>
+      <button class="btn hx" data-action="wire" data-dwell>▦ Wire</button>
+      <button class="btn hx" data-action="shading" data-dwell>◆ Flat</button>
+      <button class="btn hx" data-action="calibrate" data-dwell>✋ Calibrate</button>
       <button class="btn hx" data-action="swap">⇄ R sculpts</button>
       <button class="btn hx" data-action="export">⬇ OBJ</button>
     </div>
@@ -104,7 +104,8 @@
       <h2>Which hand is which?</h2>
       <p id="calibMsg"></p>
       <div class="bar"><i id="calibBar"></i></div>
-      <p class="fine">You only need to do this once. Redo it any time with "✋ Calibrate" in the left menu.</p>
+      <button class="btn" id="calibSkip" data-action="calibSkip">Skip (Esc): keep last calibration</button>
+      <p class="fine">Runs each time the camera starts. Redo it any time with "✋ Calibrate" in the left menu.</p>
     </div>
   </div>
 
