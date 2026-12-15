@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hand Sculpt</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <header id="topbar">
+    <div class="brand">✋ Hand Sculpt</div>
+    <div id="status">Mouse mode: start the camera to use your hands</div>
+    <div class="right">
+      <span id="hands"></span>
+      <span id="verts"></span>
+      <span id="fps"></span>
+      <button class="btn hx" data-action="camera">📷 Start camera</button>
+      <button class="btn hx" data-action="help">? Help</button>
+    </div>
+  </header>
+
+  <!-- Left dock: everything the LEFT hand picks from -->
+  <div id="dock">
+    <nav id="tools"></nav>
+    <div id="actions">
+      <div class="group">Edit</div>
+      <button class="btn hx" data-action="undo">↶ Undo</button>
+      <button class="btn hx" data-action="reset">⟲ Reset</button>
+      <div class="group">View</div>
+      <button class="btn hx" data-action="front">Front</button>
+      <button class="btn hx" data-action="side">Side</button>
+      <button class="btn hx" data-action="top">Top</button>
+      <button class="btn hx" data-action="angle">3/4 view</button>
+      <button class="btn hx" data-action="center">⌖ Center</button>
+      <div class="group">Display</div>
+      <button class="btn hx" data-action="wire">▦ Wire</button>
+      <button class="btn hx" data-action="shading">◆ Flat</button>
+      <button class="btn hx" data-action="calibrate">✋ Calibrate</button>
+      <button class="btn hx" data-action="swap">⇄ R sculpts</button>
+      <button class="btn hx" data-action="export">⬇ OBJ</button>
+    </div>
+  </div>
+
+  <!-- Right panel: live readouts (values change with hand gestures) -->
+  <aside id="props">
+    <section>
+      <h3>Right hand tool</h3>
+      <div id="toolName"></div>
+      <p id="toolHint"></p>
+    </section>
+    <section>
+      <h3>Shape <em>right pinch + drag ← →</em></h3>
+      <div class="row"><label>Morph <span class="val"></span></label><div class="meter" data-m="shape"><i></i></div></div>
+      <div class="row"><label>Twist <span class="val"></span></label><div class="meter" data-m="twist"><i></i></div></div>
+      <div class="row"><label>Taper <span class="val"></span></label><div class="meter" data-m="taper"><i></i></div></div>
+      <div class="row"><label>Bend <span class="val"></span></label><div class="meter" data-m="bend"><i></i></div></div>
+      <div class="row"><label>Scale <span class="val"></span></label><div class="meter" data-m="scale"><i></i></div></div>
+    </section>
+    <section id="brushProps">
+      <h3>Brush <em>right thumb + middle pinch</em></h3>
+      <div class="row"><label>Radius ← → <span class="val"></span></label><div class="meter" data-m="radius"><i></i></div></div>
+      <div class="row"><label>Strength ↑ ↓ <span class="val"></span></label><div class="meter" data-m="strength"><i></i></div></div>
+    </section>
+    <section class="legend">
+      <h3>Gestures</h3>
+      <div><b class="nav">Left</b> ✋ point at menus · 🤏 rotate (turn wrist to roll) · ✊ grab &amp; move X/Y/Z</div>
+      <div><b class="sc">Right</b> ✊ grab clay · ✌️ inflate · ☝️ dent · 🖖 smooth · 🤏 menu tool · 👌 brush size</div>
+    </section>
+  </aside>
+
+  <div id="shapes"></div>
+
+  <div id="camwrap">
+    <video id="video" playsinline muted></video>
+    <canvas id="overlay"></canvas>
+    <div id="gesture"></div>
+  </div>
+
+  <div id="cursorL" class="cursor nav hidden">
+    <svg viewBox="0 0 44 44"><circle class="ring" cx="22" cy="22" r="18" /><circle class="prog" cx="22" cy="22" r="18" /></svg>
+    <span class="dot"></span><span class="lbl"></span>
+  </div>
+  <div id="cursorR" class="cursor sc hidden">
+    <svg viewBox="0 0 44 44"><circle class="ring" cx="22" cy="22" r="18" /></svg>
+    <span class="dot"></span><span class="lbl"></span>
+  </div>
+  <div id="readout"></div>
+  <div id="readoutL" class="nav"></div>
+  <div id="toast"></div>
+
+  <div id="calib">
+    <div class="card">
+      <div class="big">✋</div>
+      <h2>Which hand is which?</h2>
+      <p id="calibMsg"></p>
+      <div class="bar"><i id="calibBar"></i></div>
+      <p class="fine">You only need to do this once. Redo it any time with "✋ Calibrate" in the left menu.</p>
+    </div>
+  </div>
+
+  <div id="help" class="show">
+    <div class="card">
+      <h1>✋ Hand Sculpt</h1>
+      <p class="lead">Your <b class="nav">left hand</b> navigates and picks from the menus. Your <b class="sc">right hand</b> sculpts. Everything is done with gestures.</p>
+      <div class="cols">
+        <div>
+          <h4 class="nav">Left hand: navigate</h4>
+          <table class="gt">
+            <tr><td>✋</td><td><b>Open hand</b>: point at menus. Hover over a tool or shape to select it</td></tr>
+            <tr><td>🤏</td><td><b>Pinch</b> on a button to press it. <b>Pinch + drag</b> in space to rotate; <b>turn your wrist</b> to roll</td></tr>
+            <tr><td>✊</td><td><b>Fist</b>: grab the object. Move your hand left/right (X) or up/down (Y), and push toward or pull away from the camera (Z)</td></tr>
+          </table>
+        </div>
+        <div>
+          <h4 class="sc">Right hand: sculpt</h4>
+          <table class="gt">
+            <tr><td>✊</td><td><b>Fist</b> on the surface: grab the clay and pull it</td></tr>
+            <tr><td>✌️</td><td><b>Two fingers</b> over the surface: inflate</td></tr>
+            <tr><td>☝️</td><td><b>Point</b> one finger: dent</td></tr>
+            <tr><td>🖖</td><td><b>Three fingers</b>, sweeping: smooth</td></tr>
+            <tr><td>🤏</td><td><b>Pinch + drag</b>: the tool picked in the menu (Morph, Twist, Taper, Bend, Scale, Color, Flatten)</td></tr>
+            <tr><td>👌</td><td><b>Thumb + middle + drag</b>: ← → brush size, ↑ ↓ strength</td></tr>
+            <tr><td>✋</td><td>Open hand: hover without changing anything</td></tr>
+          </table>
+        </div>
+      </div>
+      <p class="fine">Mouse: left drag = tool · right drag = rotate · Shift-drag = move (scroll while dragging = Z) · Alt-drag = brush size.</p>
+      <div class="cta">
+        <button class="btn primary hx" data-action="camera">📷 Start hand tracking</button>
+        <button class="btn hx" data-action="help">Use the mouse for now</button>
+      </div>
+      <p class="fine">Hands mixed up? Press "✋ Calibrate" in the left menu. Video stays on your device; tracking runs locally with MediaPipe.</p>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

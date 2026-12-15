@@ -1,0 +1,54 @@
+# Hand Sculpt
+
+Shape a 3D object with your hands. Webcam + MediaPipe hand tracking, rendered with Three.js; no build step.
+
+## Run
+
+```bash
+cd hand-sculpt && python3 -m http.server 5173
+```
+
+Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow camera access.
+(The camera needs `localhost` or HTTPS; opening `index.html` directly from disk won't work.)
+
+## Two hands, two jobs
+
+**Left hand (blue cursor): navigate**
+
+| Gesture | Action |
+|---|---|
+| ✋ Open hand | Point at the menus; hover ~0.65s on a tool/shape to select it |
+| 🤏 Pinch on a button | Press it (Undo, Reset, views, wireframe, export…) |
+| 🤏 Pinch + drag in space | Rotate (relative to your view, works at any angle; short inertia after release) |
+| 🤏 Pinch + turn wrist | Roll around the view axis |
+| ✊ Fist | Grab the object. It follows your hand left/right (X) and up/down (Y), and toward/away from the camera (Z). An XYZ gizmo and coordinates show while you hold it |
+
+**Right hand (orange cursor): sculpt**
+
+| Gesture | Action |
+|---|---|
+| ✊ Fist on the surface | Grab the clay and pull it |
+| ✌️ Two fingers | Inflate |
+| ☝️ Point | Dent |
+| 🖖 Three fingers | Smooth |
+| 🤏 Pinch + drag | Tool chosen in the menu: Morph, Twist, Taper, Bend (← →), Scale, Color, Flatten |
+| 👌 Thumb + middle + drag | ← → brush radius, ↑ ↓ strength |
+| ✋ Open hand | Hover only |
+
+The right hand never presses menu buttons. The camera preview shows the gesture detected for each hand; bright fingertip dots mean "extended".
+**Calibration:** the first time you start the camera, the app asks you to raise only your right hand for about a second. That teaches it which hand is which on your camera, and it remembers the result. Redo it any time with **✋ Calibrate** in the left menu. **⇄** swaps the two hands' jobs if you'd rather sculpt with your left hand.
+
+The camera preview shows each hand's gesture and its pinch `gap`; a pinch registers below 0.32 (`PINCH_ON` in `gestures.js`).
+
+**Mouse fallback:** left drag = tool · right drag = rotate · Shift-drag = move (scroll while dragging = Z) · Alt-drag = brush size · scroll = zoom.
+Keyboard: 1–5 brushes, M T Y B S C tools, `[` `]` brush size, W wireframe, F shading, ⌘/Ctrl+Z undo, H help.
+
+## Files
+
+- `js/gestures.js`: gesture classifier (finger bend angles from MediaPipe's 3D world landmarks)
+- `js/hands.js`: MediaPipe tracking, left/right identity, palm-centre cursor (One Euro filter), palm-size depth cue, wrist roll
+- `js/morph.js`: shared-vertex mesh, shape morph targets, deformers, sculpt brushes, OBJ export
+- `js/main.js`: scene, per-hand operations, menus, readouts
+
+Tuning: `EXT_COS`/`CURL_COS`, `PINCH_ON`/`PINCH_OFF` in `gestures.js`; `MARGIN_X`/`MARGIN_Y` in `hands.js`; `DEPTH_GAIN`, `DWELL_MS`, `ROT_PER_PX`, `ROLL_DEADZONE` in `main.js`.
+`window.handSculpt` exposes the tracker and mesh in the console for debugging.
