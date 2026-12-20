@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { MorphMesh, SHAPES, SHAPE_ICONS } from './morph.js?v=9';
-import { HandTracker } from './hands.js?v=9';
-import { GESTURE_LABEL } from './gestures.js?v=9';
+import { MorphMesh, SHAPES, SHAPE_ICONS } from './morph.js?v=10';
+import { HandTracker } from './hands.js?v=10';
+import { GESTURE_LABEL } from './gestures.js?v=10';
 
 // Shown in the top bar so you can tell at a glance which version the browser is running.
 // Bump this (and the ?v= on the imports and in index.html) whenever the code changes.
-const VERSION = 'v9 · blue picks, orange sculpts';
+const VERSION = 'v10 · blue picks 5 tools, orange sculpts';
 
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -19,11 +19,11 @@ const TAU = Math.PI * 2;
 // ─────────────────────────────────────────────────────────────
 
 const TOOLS = [
-  { id: 'grab', label: 'Grab', icon: '⇱', key: '1', gesture: '✊', group: 'Sculpt', sculpt: true, hint: 'Right fist on the surface (or pinch), then pull to drag the clay.' },
+  { id: 'grab', label: 'Grab', icon: '⇱', key: '1', gesture: '🤙', group: 'Sculpt', sculpt: true, hint: 'Select with blue 🤙 (pinky up). Orange hand: pinch on the clay (or make a fist) and pull to drag it.' },
   { id: 'inflate', label: 'Inflate', icon: '⊕', key: '2', gesture: '✌️', group: 'Sculpt', sculpt: true, hint: 'Select with blue ✌️ (or the menu). Orange hand: pinch on the clay to puff it outward.' },
   { id: 'deflate', label: 'Dent', icon: '⊖', key: '3', gesture: '☝️', group: 'Sculpt', sculpt: true, hint: 'Select with blue ☝️ (or the menu). Orange hand: pinch on the clay to push it in.' },
   { id: 'smooth', label: 'Smooth', icon: '≈', key: '4', gesture: '🤘', group: 'Sculpt', sculpt: true, hint: 'Select with blue 🤘 (or the menu). Orange hand: pinch and sweep over bumps to smooth them.' },
-  { id: 'flatten', label: 'Flatten', icon: '▭', key: '5', group: 'Sculpt', sculpt: true, hint: 'Pinch and sweep to press an area flat.' },
+  { id: 'flatten', label: 'Flatten', icon: '▭', key: '5', gesture: '3', group: 'Sculpt', sculpt: true, hint: 'Select with blue three fingers up (index, middle, ring). Orange hand: pinch and sweep to press an area flat.' },
   { id: 'morph', label: 'Morph', icon: '◐', key: 'm', group: 'Shape', hint: 'Pinch and drag left or right to blend Cube → Sphere → Cylinder → Cone → Pyramid → Diamond.' },
   { id: 'twist', label: 'Twist', icon: '🌀', key: 't', group: 'Shape', hint: 'Pinch and drag left or right to twist it.' },
   { id: 'taper', label: 'Taper', icon: '⏃', key: 'y', group: 'Shape', hint: 'Pinch and drag left or right to narrow the top or the bottom.' },
@@ -315,8 +315,8 @@ scene.add(dropLine, floorMark);
 // Sculpt (orange) hand gestures that pick a brush directly. ✌️ ☝️ 🤘 belong to the blue hand (LEFT_PICK).
 const GESTURE_TOOL = { fist: 'grab' };
 // Blue-hand finger signs that select a brush in the menu (the orange hand then applies it with a pinch)
-const LEFT_PICK = { peace: 'inflate', point: 'deflate', rock: 'smooth' };
-const PICK_EMOJI = { peace: '✌️', point: '☝️', rock: '🤘' };
+const LEFT_PICK = { pinky: 'grab', peace: 'inflate', point: 'deflate', rock: 'smooth', three: 'flatten' };
+const PICK_EMOJI = { pinky: '🤙', peace: '✌️', point: '☝️', rock: '🤘', three: '3 fingers' };
 const PICK_MS = 350;
 const pick = { g: null, t: 0, done: false };
 // Sculpt-hand gestures whose brush point is the fingertip, not the palm
@@ -399,7 +399,7 @@ function buildToolbar() {
     if (t.group !== group) { group = t.group; nav.insertAdjacentHTML('beforeend', `<div class="group">${group}</div>`); }
     nav.insertAdjacentHTML('beforeend',
       `<button class="tool hx" data-tool="${t.id}" data-dwell title="${t.label} (${t.key.toUpperCase()})">
-        <span class="ic">${t.icon}</span><span class="lb">${t.label}</span>${t.gesture ? `<span class="gest ${t.id === 'grab' ? 'sc' : 'nav'}" title="${t.id === 'grab' ? 'Orange-hand gesture' : 'Blue hand: make this sign to select'}">${t.gesture}</span>` : `<kbd>${t.key.toUpperCase()}</kbd>`}</button>`);
+        <span class="ic">${t.icon}</span><span class="lb">${t.label}</span>${t.gesture ? `<span class="gest nav" title="Blue hand: make this sign to select">${t.gesture}</span>` : `<kbd>${t.key.toUpperCase()}</kbd>`}</button>`);
   }
   nav.addEventListener('click', (e) => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
 }
@@ -575,7 +575,7 @@ const DWELL_MS = 650;
 const LOST_MS = 250;
 let inputMode = 'mouse';
 const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
-const IDLE = new Set(['open', 'relaxed', 'point', 'peace', 'rock', 'three']); // nav-hand gestures that just point
+const IDLE = new Set(['open', 'relaxed', 'point', 'peace', 'rock', 'pinky', 'three']); // nav-hand gestures that just point
 
 const uiAt = (x, y) => document.elementFromPoint(x, y)?.closest('.hx') || null;
 
@@ -671,9 +671,8 @@ function handleHands(hs, now) {
   const navLabel = {
     pinch: ops.nav?.kind === 'ui' ? 'Pressed' : 'Rotate · turn wrist to roll',
     fist: ops.nav?.kind === 'grabmove' ? 'Holding · open hand to put down' : 'Fist over the object to pick it up',
-    peace: state.tool === 'inflate' ? '✌️ Inflate selected' : '✌️ selecting Inflate…',
-    point: state.tool === 'deflate' ? '☝️ Dent selected' : '☝️ selecting Dent…',
-    rock: state.tool === 'smooth' ? '🤘 Smooth selected' : '🤘 selecting Smooth…',
+    ...Object.fromEntries(Object.entries(LEFT_PICK).map(([g, id]) => [g,
+      `${PICK_EMOJI[g]} ${state.tool === id ? `${TOOL[id].label} selected` : `selecting ${TOOL[id].label}…`}`])),
   };
   const navIdle = overObj ? '✊ make a fist to pick it up' : 'Menu · ✊ move · 🤏 rotate';
   drawCursor($('#cursorL'), navData && hands.nav, progress,

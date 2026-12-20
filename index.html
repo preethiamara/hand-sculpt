@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Hand Sculpt</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
   <script type="importmap">
     {
       "imports": {
@@ -73,7 +73,7 @@
     </section>
     <section class="legend">
       <h3>Gestures</h3>
-      <div><b class="nav">Blue</b> picks: ✌️ Inflate · ☝️ Dent · 🤘 Smooth · ✋ hover menus · ✊ move · 🤏 rotate</div>
+      <div><b class="nav">Blue</b> picks: 🤙 Grab · ✌️ Inflate · ☝️ Dent · 🤘 Smooth · 3 fingers Flatten · ✋ hover menus · ✊ move · 🤏 rotate</div>
       <div><b class="sc">Orange</b> does: 🤏 pinch on the clay = use the picked tool · ✊ pull clay · 👌 brush size</div>
     </section>
   </aside>
@@ -112,16 +112,18 @@
   <div id="help" class="show">
     <div class="card">
       <h1>✋ Hand Sculpt</h1>
-      <p class="lead">Your <b class="nav">blue hand</b> (left) picks what to do from the menu: ✌️ Inflate, ☝️ Dent, 🤘 Smooth, or hover any button. Your <b class="sc">orange hand</b> (right) does it to the clay: pinch on the clay to use the picked tool. Everything is done with gestures.</p>
+      <p class="lead">Your <b class="nav">blue hand</b> (left) picks what to do from the menu: 🤙 Grab, ✌️ Inflate, ☝️ Dent, 🤘 Smooth, three fingers Flatten, or hover any button. It also moves ✊ and rotates 🤏 the whole object. Your <b class="sc">orange hand</b> (right) does it to the clay: pinch on the clay to use the picked tool. Everything is done with gestures.</p>
       <div class="cols">
         <div>
           <h4 class="nav">Blue hand: choose</h4>
           <table class="gt">
             <tr><td>✋</td><td><b>Open hand</b>: point at menus. Hover over a tool or shape to select it</td></tr>
             <tr><td>🤏</td><td><b>Pinch</b> on a button to press it. <b>Pinch + drag</b> in space to rotate (it snaps to 90° when you're close); <b>turn your wrist</b> to roll</td></tr>
+            <tr><td>🤙</td><td><b>Pinky up</b>, other fingers folded (hold a moment): select Grab</td></tr>
             <tr><td>✌️</td><td><b>Two fingers up</b> (hold a moment): select Inflate</td></tr>
             <tr><td>☝️</td><td><b>Index finger up</b> (hold a moment): select Dent</td></tr>
             <tr><td>🤘</td><td><b>Index + pinky up</b> (hold a moment): select Smooth</td></tr>
+            <tr><td>3</td><td><b>Three fingers up</b>: index, middle, ring (hold a moment): select Flatten</td></tr>
             <tr><td>✊</td><td><b>Pick up &amp; place</b>: put your open hand over the object, <b>close your fist</b> to pick it up, move it left/right/up/down, push toward or pull away from the camera for depth, then <b>open your hand</b> to put it down. A line to the floor shows where it is</td></tr>
           </table>
         </div>
@@ -144,6 +146,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=9"></script>
+  <script type="module" src="js/main.js?v=10"></script>
 </body>
 </html>

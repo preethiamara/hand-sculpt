@@ -1,7 +1,7 @@
 // Pure gesture classifier. Works on MediaPipe *world* landmarks (3D, metres, hand-centred),
 // so it is not fooled by fingers pointing toward the camera the way 2D image landmarks are.
 //
-// Gestures:  pinch · mpinch (thumb+middle) · fist · point · peace · rock (🤘) · three · open · relaxed
+// Gestures:  pinch · mpinch (thumb+middle) · fist · point · peace · rock (🤘) · pinky (🤙) · three · open · relaxed
 
 export const PINCH_ON = 0.32, PINCH_OFF = 0.46;
 const FINGERS = [[5, 6, 8], [9, 10, 12], [13, 14, 16], [17, 18, 20]]; // [mcp, pip, tip] for index..pinky
@@ -55,6 +55,7 @@ export function classify(W, prev = { gesture: 'relaxed', ext: [true, true, true,
     else if (i && !m && !r && !p) gesture = 'point';
     else if (i && m && !r && !p) gesture = 'peace';
     else if (i && !m && !r && p) gesture = 'rock';
+    else if (!i && !m && !r && p) gesture = 'pinky'; // 🤙 only the little finger up (thumb can be out)
     else if (i && m && r && !p) gesture = 'three';
     else if (i && m && r && p) gesture = 'open';
     else gesture = 'relaxed';
@@ -64,5 +65,5 @@ export function classify(W, prev = { gesture: 'relaxed', ext: [true, true, true,
 
 export const GESTURE_LABEL = {
   open: '✋ open', relaxed: '🖐 relaxed', pinch: '🤏 pinch', mpinch: '👌 thumb+middle',
-  fist: '✊ fist', point: '☝️ point', peace: '✌️ two fingers', rock: '🤘 rock', three: '3 fingers',
+  fist: '✊ fist', point: '☝️ point', peace: '✌️ two fingers', rock: '🤘 rock', pinky: '🤙 pinky', three: '3 fingers',
 };

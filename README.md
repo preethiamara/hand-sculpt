@@ -22,9 +22,11 @@ Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow c
 | 🤏 Pinch on a button | Press it right away. Undo, Reset, ⇄ and OBJ only respond to a pinch, so they can't be hit by accident |
 | 🤏 Pinch + drag in space | Rotate: sideways turns around the vertical axis, up/down tips it. It stops where you let go, and settles onto the nearest 90° angle if you're within 12° (the readout shows the X/Y/Z angles) |
 | 🤏 Pinch + turn wrist | Roll around the view axis |
+| 🤙 Pinky up, other fingers folded (hold a moment) | Select Grab |
 | ✌️ Two fingers up (hold a moment) | Select Inflate |
 | ☝️ Index finger up (hold a moment) | Select Dent |
 | 🤘 Index + pinky up (hold a moment) | Select Smooth |
+| Three fingers up: index, middle, ring (hold a moment) | Select Flatten |
 | ✊ Fist over the object | **Pick up and place.** Put your open hand over the object, close your fist to pick it up (it glows blue), move left/right/up/down, push toward or pull away from the camera for depth, then open your hand to put it down. A dashed line to a ring on the floor shows where it is; a fist away from the object does nothing |
 
 **Orange hand (right by default): does everything to the clay**
