@@ -21,21 +21,22 @@ Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow c
 | 🤏 Pinch on a button | Press it right away. Undo, Reset, ⇄ and OBJ only respond to a pinch, so they can't be hit by accident |
 | 🤏 Pinch + drag in space | Rotate: sideways turns around the vertical axis, up/down tips it. It stops where you let go, and settles onto the nearest 90° angle if you're within 12° (the readout shows the X/Y/Z angles) |
 | 🤏 Pinch + turn wrist | Roll around the view axis |
-| ✊ Fist | Grab the object. It follows your hand left/right (X) and up/down (Y), and toward/away from the camera (Z). An XYZ gizmo and coordinates show while you hold it |
+| ✌️ / ☝️ / 🤘 held away from the menus | Pick the right hand's brush: Inflate / Dent / Smooth |
+| ✊ Fist over the object | **Pick up and place.** Put your open hand over the object, close your fist to pick it up (it glows blue), move left/right/up/down, push toward or pull away from the camera for depth, then open your hand to put it down. A dashed line to a ring on the floor shows where it is; a fist away from the object does nothing |
 
 **Right hand (orange cursor): sculpt**
 
 | Gesture | Action |
 |---|---|
+| 🤏 Pinch on the clay | Use the picked tool (Inflate, Dent, Smooth, Flatten…). Pinch + drag for Morph, Twist, Taper, Bend (← →), Scale, Color |
+| ✌️ Two fingers (index + middle up) | Inflate where your fingertip is |
+| ☝️ Index finger up | Dent where your fingertip is |
+| 🤘 Index + pinky up | Smooth: sweep it over bumps |
 | ✊ Fist on the surface | Grab the clay and pull it |
-| ✌️ Two fingers (index + middle up) | Inflate, while held over the surface |
-| ☝️ Index finger up | Dent, while held over the surface |
-| 🖖 Three fingers (index, middle, ring up) | Smooth: sweep it over bumps |
-| 🤏 Pinch + drag | Tool chosen in the menu: Morph, Twist, Taper, Bend (← →), Scale, Color, Flatten |
 | 👌 Thumb + middle + drag | ← → brush radius, ↑ ↓ strength |
 | ✋ Open hand | Hover only |
 
-The right hand never presses menu buttons. The camera preview shows the gesture detected for each hand; bright fingertip dots mean "extended".
+Brushes act at your fingertip (or between thumb and index when pinching), not the palm. The right hand never presses menu buttons. The camera preview shows the gesture detected for each hand; bright fingertip dots mean "extended".
 **Calibration:** every time you start the camera, the app asks you to raise only your right hand for about a second. That teaches it which hand is which on your camera. If you've calibrated before, you can press **Skip** (or Esc) to keep the last result. Redo it any time with **✋ Calibrate** in the left menu.
 
 **Display:** **▦ Wire** shows the mesh's wireframe over the surface; **◆ Flat / ● Smooth** switches between faceted and smooth shading. **⇄** swaps the two hands' jobs if you'd rather sculpt with your left hand.

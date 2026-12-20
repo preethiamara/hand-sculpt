@@ -41,7 +41,7 @@ class OneEuro {
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const newSlot = () => ({
-  f: { x: new OneEuro(), y: new OneEuro(), size: new OneEuro(0.6, 2), roll: new OneEuro(1.0, 0.5) },
+  f: { x: new OneEuro(), y: new OneEuro(), tx: new OneEuro(), ty: new OneEuro(), size: new OneEuro(0.6, 2), roll: new OneEuro(1.0, 0.5) },
   gesture: 'relaxed', ext: [true, true, true, true], cand: null, candN: 0,
   last: null, lastT: -10, rollPrev: null, rollUnwrapped: 0,
 });
@@ -189,6 +189,14 @@ export class HandTracker {
     const x = slot.f.x.filter(clamp01((1 - px - MARGIN_X) / (1 - 2 * MARGIN_X)), t);
     const y = slot.f.y.filter(clamp01((py - MARGIN_Y) / (1 - 2 * MARGIN_Y)), t);
 
+    // Fingertip point used by the brushes: the index tip, or the spot between thumb and index when pinching
+    const tipSrc = slot.gesture === 'pinch'
+      ? { x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 } : lm[8];
+    const tip = {
+      x: slot.f.tx.filter(clamp01((1 - tipSrc.x - MARGIN_X) / (1 - 2 * MARGIN_X)), t),
+      y: slot.f.ty.filter(clamp01((tipSrc.y - MARGIN_Y) / (1 - 2 * MARGIN_Y)), t),
+    };
+
     // Apparent palm size (image space) → depth cue
     const d2 = (a, b) => Math.hypot((lm[a].x - lm[b].x) * ar, lm[a].y - lm[b].y);
     const palmSize = slot.f.size.filter((d2(0, 5) + d2(0, 17) + d2(5, 17)) / 3, t);
@@ -202,7 +210,7 @@ export class HandTracker {
     slot.rollPrev = raw;
     const roll = slot.f.roll.filter(slot.rollUnwrapped, t);
 
-    return { x, y, gesture: slot.gesture, ext: slot.ext, palmSize, roll, pinchRatio: c.ri, midRatio: c.rm, lm };
+    return { x, y, tip, gesture: slot.gesture, ext: slot.ext, palmSize, roll, pinchRatio: c.ri, midRatio: c.rm, lm };
   }
 
   _draw() {

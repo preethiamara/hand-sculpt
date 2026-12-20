@@ -16,9 +16,9 @@ const TAU = Math.PI * 2;
 
 const TOOLS = [
   { id: 'grab', label: 'Grab', icon: '⇱', key: '1', gesture: '✊', group: 'Sculpt', sculpt: true, hint: 'Right fist on the surface (or pinch), then pull to drag the clay.' },
-  { id: 'inflate', label: 'Inflate', icon: '⊕', key: '2', gesture: '✌️', group: 'Sculpt', sculpt: true, hint: 'Right hand two fingers (✌️) over the surface to puff it outward.' },
-  { id: 'deflate', label: 'Dent', icon: '⊖', key: '3', gesture: '☝️', group: 'Sculpt', sculpt: true, hint: 'Right index finger pointing (☝️) over the surface to push it in.' },
-  { id: 'smooth', label: 'Smooth', icon: '≈', key: '4', gesture: '🖖', group: 'Sculpt', sculpt: true, hint: 'Right hand three fingers up and sweep across the surface to smooth it.' },
+  { id: 'inflate', label: 'Inflate', icon: '⊕', key: '2', gesture: '✌️', group: 'Sculpt', sculpt: true, hint: 'Pick it with left ✌️. Then right hand ✌️ (or pinch) on the clay to puff it outward.' },
+  { id: 'deflate', label: 'Dent', icon: '⊖', key: '3', gesture: '☝️', group: 'Sculpt', sculpt: true, hint: 'Pick it with left ☝️. Then touch the clay with your right index fingertip ☝️ (or pinch) to push it in.' },
+  { id: 'smooth', label: 'Smooth', icon: '≈', key: '4', gesture: '🤘', group: 'Sculpt', sculpt: true, hint: 'Pick it with left 🤘. Then right hand 🤘 (or pinch) and sweep over bumps to smooth them.' },
   { id: 'flatten', label: 'Flatten', icon: '▭', key: '5', group: 'Sculpt', sculpt: true, hint: 'Pinch and sweep to press an area flat.' },
   { id: 'morph', label: 'Morph', icon: '◐', key: 'm', group: 'Shape', hint: 'Pinch and drag left or right to blend Cube → Sphere → Cylinder → Cone → Pyramid → Diamond.' },
   { id: 'twist', label: 'Twist', icon: '🌀', key: 't', group: 'Shape', hint: 'Pinch and drag left or right to twist it.' },
@@ -242,14 +242,37 @@ function updateRotate(op, p, roll, dt) {
 }
 
 // Fist grab: the object follows the hand in X/Y (on screen) and Z (hand toward / away from the camera).
-const DEPTH_GAIN = 7; // world units per doubling of apparent palm size (~ moving your hand 40% closer)
-const DEPTH_DEADZONE = 0.04;
+const DEPTH_GAIN = 6; // world units per doubling of apparent fist size (~ moving your hand 40% closer)
+const DEPTH_DEADZONE = 0.08; // ignore the small size changes from closing your hand; only a real push/pull moves in Z
+const GRAB_SETTLE_MS = 140; // closing a fist shifts the palm: re-anchor during this time so the object doesn't jump
 const BOUNDS = { x: 6, yMin: FLOOR_Y + 0.6, yMax: 4.5 };
+// Is the screen point on the object or close to it? (generous, so you don't have to be precise)
+const _c = new THREE.Vector3();
+function nearObject(p, margin = 1.5) {
+  if (pickMesh(p.x, p.y)) return true;
+  if (!morph.geometry.boundingSphere) return false;
+  const r = morph.geometry.boundingSphere.radius * mesh.scale.x;
+  const c = _c.copy(mesh.position).project(camera);
+  const edge = mesh.position.clone().addScaledVector(camAxis(1, 0, 0), r).project(camera);
+  const px = (v) => ({ x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight });
+  const pc = px(c), pe = px(edge);
+  return Math.hypot(p.x - pc.x, p.y - pc.y) < Math.hypot(pe.x - pc.x, pe.y - pc.y) * margin;
+}
+let missToastT = 0;
 function beginGrabMove(src, p, size) {
+  if (src === 'hand' && !nearObject(p)) {
+    const now = performance.now();
+    if (now - missToastT > 2000) { toast('Close your fist over the object to pick it up'); missToastT = now; }
+    return { kind: 'grabmiss', src };
+  }
   pushUndo(); stopSpin();
-  return { kind: 'grabmove', src, pos0: mesh.position.clone(), world0: screenToPlane(p.x, p.y, mesh.position), s0: size, dzMouse: 0, hist: [] };
+  material.emissive.setHex(0x1f2f45); // held: faint blue glow
+  return { kind: 'grabmove', src, t0: performance.now(), pos0: mesh.position.clone(), world0: screenToPlane(p.x, p.y, mesh.position), s0: size, dzMouse: 0, hist: [] };
 }
 function updateGrabMove(op, p, size) {
+  if (op.src === 'hand' && performance.now() - op.t0 < GRAB_SETTLE_MS) {
+    op.world0 = screenToPlane(p.x, p.y, op.pos0); op.s0 = size; return;
+  }
   const w = screenToPlane(p.x, p.y, op.pos0);
   const target = op.pos0.clone();
   if (w && op.world0) target.add(w.sub(op.world0));
@@ -263,7 +286,7 @@ function updateGrabMove(op, p, size) {
   target.y = clamp(target.y, BOUNDS.yMin, BOUNDS.yMax);
   const maxZ = camera.position.z - 2.5;
   target.z = clamp(target.z, -12, maxZ);
-  mesh.position.lerp(target, 0.5); // a little smoothing so the grab feels weighty, not jittery
+  mesh.position.lerp(target, 0.6); // a little smoothing so it doesn't jitter
 }
 
 // XYZ gizmo shown on the object while it is grabbed
@@ -275,9 +298,24 @@ const gizmo = new THREE.Group();
 });
 gizmo.visible = false;
 scene.add(gizmo);
+// While held: a dashed line down to a ring on the floor shows exactly where the object sits in X/Z
+const dropLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineDashedMaterial({ color: 0x4fa3ff, dashSize: 0.15, gapSize: 0.1, transparent: true, opacity: 0.85 }));
+const floorMark = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.6, 48),
+  new THREE.MeshBasicMaterial({ color: 0x4fa3ff, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+floorMark.rotation.x = -Math.PI / 2;
+dropLine.visible = floorMark.visible = false;
+scene.add(dropLine, floorMark);
 
 // Right-hand gestures that pick a brush directly, no menu needed
-const GESTURE_TOOL = { fist: 'grab', point: 'deflate', peace: 'inflate', three: 'smooth' };
+const GESTURE_TOOL = { fist: 'grab', point: 'deflate', peace: 'inflate', rock: 'smooth', three: 'smooth' };
+// Left-hand signs that pick the brush (held still for a moment, away from the menus)
+const LEFT_PICK = { peace: 'inflate', point: 'deflate', rock: 'smooth' };
+const PICK_EMOJI = { peace: '✌️', point: '☝️', rock: '🤘' };
+const PICK_MS = 350;
+const pick = { g: null, t: 0, done: false };
+// Sculpt-hand gestures whose brush point is the fingertip, not the palm
+const TIP_GESTURES = new Set(['point', 'peace', 'rock', 'three', 'pinch']);
 
 function beginTool(src, p, tool = state.tool) {
   const op = { kind: 'tool', tool, src, x0: p.x, y0: p.y };
@@ -530,7 +568,7 @@ const DWELL_MS = 650;
 const LOST_MS = 250;
 let inputMode = 'mouse';
 const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
-const IDLE = new Set(['open', 'relaxed', 'point', 'peace', 'three']); // nav-hand gestures that just point
+const IDLE = new Set(['open', 'relaxed', 'point', 'peace', 'rock', 'three']); // nav-hand gestures that just point
 
 const uiAt = (x, y) => document.elementFromPoint(x, y)?.closest('.hx') || null;
 
@@ -538,6 +576,7 @@ function endOp(role) {
   const op = ops[role];
   ops[role] = null;
   if (!op) return;
+  if (op.kind === 'grabmove') material.emissive.setHex(0x000000);
   if (op.src === 'hand' && (op.kind === 'rotate' || op.kind === 'grabmove')) rollbackRelease(op, performance.now());
   if (op.kind === 'rotate') snapRotation();
 }
@@ -566,7 +605,8 @@ function handleRole(role, data, now) {
     return;
   }
   h.seen = now;
-  h.p = { x: data.x * innerWidth, y: data.y * innerHeight };
+  const at = role === 'sculpt' && data.tip && TIP_GESTURES.has(data.gesture) ? data.tip : data;
+  h.p = { x: at.x * innerWidth, y: at.y * innerHeight };
   h.size = data.palmSize;
   h.roll = data.roll;
   if (data.gesture !== h.g) {
@@ -603,8 +643,30 @@ function handleHands(hs, now) {
     }
   } else dwell.el = null;
 
-  const navLabel = { pinch: ops.nav?.kind === 'ui' ? 'Pressed' : 'Rotate · turn wrist to roll', fist: 'Grabbed: move in X · Y · Z' };
-  drawCursor($('#cursorL'), navData && hands.nav, progress, navLabel[hands.nav.g] || 'Menu · ✊ grab · 🤏 rotate');
+  // Left ✌️ / ☝️ / 🤘 held away from the menus picks Inflate / Dent / Smooth for the right hand
+  const lg = hands.nav.g;
+  if (navData && LEFT_PICK[lg] && !uiAt(hands.nav.p.x, hands.nav.p.y)) {
+    if (pick.g !== lg) { pick.g = lg; pick.t = now; pick.done = false; }
+    else if (!pick.done) {
+      progress = (now - pick.t) / PICK_MS;
+      if (progress >= 1) {
+        pick.done = true; progress = 0;
+        setTool(LEFT_PICK[lg]);
+        const b = $(`[data-tool=${LEFT_PICK[lg]}]`); if (b) flash(b);
+        toast(`${PICK_EMOJI[lg]} ${TOOL[LEFT_PICK[lg]].label} picked: right hand pinch on the clay`);
+      }
+    }
+  } else pick.g = null;
+
+  const overObj = navData && !ops.nav && nearObject(hands.nav.p);
+  const navLabel = {
+    pinch: ops.nav?.kind === 'ui' ? 'Pressed' : 'Rotate · turn wrist to roll',
+    fist: ops.nav?.kind === 'grabmove' ? 'Holding · open hand to put down' : 'Fist over the object to pick it up',
+    peace: '✌️ Inflate', point: '☝️ Dent', rock: '🤘 Smooth',
+  };
+  const navIdle = overObj ? '✊ make a fist to pick it up' : 'Menu · ✊ move · 🤏 rotate';
+  drawCursor($('#cursorL'), navData && hands.nav, progress,
+    (LEFT_PICK[lg] && uiAt(hands.nav.p.x, hands.nav.p.y) ? null : navLabel[lg]) || navIdle);
   const sg = hands.sculpt.g;
   const sculptLabel = sg === 'mpinch' ? 'Brush size' : sg === 'pinch' ? TOOL[state.tool].label
     : GESTURE_TOOL[sg] ? TOOL[GESTURE_TOOL[sg]].label : `🤏 ${TOOL[state.tool].label}`;
@@ -693,8 +755,16 @@ function runOps(dt) {
     if (s.kind === 'tool') updateTool(s, p, dt);
     else if (s.kind === 'brush') updateBrush(s, p);
   }
-  gizmo.visible = n?.kind === 'grabmove';
-  if (gizmo.visible) { gizmo.position.copy(mesh.position); gizmo.scale.setScalar(Math.max(0.7, mesh.scale.x)); }
+  gizmo.visible = dropLine.visible = floorMark.visible = n?.kind === 'grabmove';
+  if (gizmo.visible) {
+    gizmo.position.copy(mesh.position); gizmo.scale.setScalar(Math.max(0.7, mesh.scale.x));
+    const pos = dropLine.geometry.attributes.position;
+    pos.setXYZ(0, mesh.position.x, mesh.position.y, mesh.position.z);
+    pos.setXYZ(1, mesh.position.x, FLOOR_Y, mesh.position.z);
+    pos.needsUpdate = true; dropLine.computeLineDistances();
+    floorMark.position.set(mesh.position.x, FLOOR_Y + 0.01, mesh.position.z);
+    floorMark.scale.setScalar(Math.max(0.7, mesh.scale.x));
+  }
 }
 
 const brushN = new THREE.Vector3();
