@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Hand Sculpt</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=8" />
   <script type="importmap">
     {
       "imports": {
@@ -18,7 +18,7 @@
   <canvas id="scene"></canvas>
 
   <header id="topbar">
-    <div class="brand">✋ Hand Sculpt</div>
+    <div class="brand">✋ Hand Sculpt <small id="ver"></small></div>
     <div id="status">Mouse mode: start the camera to use your hands</div>
     <div class="right">
       <span id="hands"></span>
@@ -54,7 +54,7 @@
   <!-- Right panel: live readouts (values change with hand gestures) -->
   <aside id="props">
     <section>
-      <h3>Right hand tool</h3>
+      <h3>Current tool</h3>
       <div id="toolName"></div>
       <p id="toolHint"></p>
     </section>
@@ -112,7 +112,7 @@
   <div id="help" class="show">
     <div class="card">
       <h1>✋ Hand Sculpt</h1>
-      <p class="lead">Your <b class="nav">left hand</b> navigates and picks from the menus. Your <b class="sc">right hand</b> sculpts. Everything is done with gestures.</p>
+      <p class="lead">Your <b class="nav">blue hand</b> (left) inflates ✌️, dents ☝️ and smooths 🤘 the clay with its fingertip, moves ✊ and rotates 🤏 the object, and works the menus. Your <b class="sc">orange hand</b> (right) uses the menu tools with a pinch, pulls clay with a fist, and sets brush size. Everything is done with gestures.</p>
       <div class="cols">
         <div>
           <h4 class="nav">Blue hand: brushes, move, rotate, menus</h4>
@@ -144,6 +144,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>

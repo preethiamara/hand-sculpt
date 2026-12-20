@@ -5,10 +5,11 @@ Shape a 3D object with your hands. Webcam + MediaPipe hand tracking, rendered wi
 ## Run
 
 ```bash
-cd hand-sculpt && python3 -m http.server 5173
+cd hand-sculpt && python3 serve.py
 ```
 
 Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow camera access.
+`serve.py` tells the browser not to cache, so a reload always runs the latest code. The version you're running is shown next to the title. (Plain `python3 -m http.server` works too, but Chrome may keep running old copies of the code after you update it.)
 (The camera needs `localhost` or HTTPS; opening `index.html` directly from disk won't work.)
 
 ## Two hands, two jobs

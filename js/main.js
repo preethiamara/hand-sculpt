@@ -1,7 +1,11 @@
 import * as THREE from 'three';
-import { MorphMesh, SHAPES, SHAPE_ICONS } from './morph.js';
-import { HandTracker } from './hands.js';
-import { GESTURE_LABEL } from './gestures.js';
+import { MorphMesh, SHAPES, SHAPE_ICONS } from './morph.js?v=8';
+import { HandTracker } from './hands.js?v=8';
+import { GESTURE_LABEL } from './gestures.js?v=8';
+
+// Shown in the top bar so you can tell at a glance which version the browser is running.
+// Bump this (and the ?v= on the imports and in index.html) whenever the code changes.
+const VERSION = 'v8 · blue hand sculpts';
 
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -396,7 +400,7 @@ function buildToolbar() {
     if (t.group !== group) { group = t.group; nav.insertAdjacentHTML('beforeend', `<div class="group">${group}</div>`); }
     nav.insertAdjacentHTML('beforeend',
       `<button class="tool hx" data-tool="${t.id}" data-dwell title="${t.label} (${t.key.toUpperCase()})">
-        <span class="ic">${t.icon}</span><span class="lb">${t.label}</span>${t.gesture ? `<span class="gest" title="Right-hand shortcut">${t.gesture}</span>` : `<kbd>${t.key.toUpperCase()}</kbd>`}</button>`);
+        <span class="ic">${t.icon}</span><span class="lb">${t.label}</span>${t.gesture ? `<span class="gest ${t.id === 'grab' ? 'sc' : 'nav'}" title="${t.id === 'grab' ? 'Orange-hand' : 'Blue-hand'} gesture">${t.gesture}</span>` : `<kbd>${t.key.toUpperCase()}</kbd>`}</button>`);
   }
   nav.addEventListener('click', (e) => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
 }
@@ -486,6 +490,7 @@ function exportOBJ() {
   toast('Exported hand-sculpt.obj');
 }
 
+document.getElementById('ver').textContent = VERSION;
 const tracker = new HandTracker($('#video'), $('#overlay'));
 const ACTIONS = {
   undo, reset: resetAll, export: exportOBJ,

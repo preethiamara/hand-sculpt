@@ -202,3 +202,6 @@ button { font: inherit; color: inherit; }
 #calib .fine { color: var(--muted); font-size: 11px; margin-top: 12px; }
 #calib #calibSkip { margin-top: 14px; }
 #gesture small { font-weight: 400; opacity: .7; margin-left: 4px; }
+#ver { font-size: 11px; font-weight: 500; color: #4fa3ff; margin-left: 6px; letter-spacing: 0; }
+.tool .gest.nav { border-bottom: 2px solid #4fa3ff; padding-bottom: 1px; }
+.tool .gest.sc { border-bottom: 2px solid #ff8a1f; padding-bottom: 1px; }
