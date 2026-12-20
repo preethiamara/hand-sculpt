@@ -13,7 +13,7 @@ Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow c
 
 ## Two hands, two jobs
 
-**Left hand (blue cursor): navigate**
+**Blue hand (left by default): brushes, move, rotate, menus**
 
 | Gesture | Action |
 |---|---|
@@ -21,17 +21,16 @@ Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow c
 | 🤏 Pinch on a button | Press it right away. Undo, Reset, ⇄ and OBJ only respond to a pinch, so they can't be hit by accident |
 | 🤏 Pinch + drag in space | Rotate: sideways turns around the vertical axis, up/down tips it. It stops where you let go, and settles onto the nearest 90° angle if you're within 12° (the readout shows the X/Y/Z angles) |
 | 🤏 Pinch + turn wrist | Roll around the view axis |
-| ✌️ / ☝️ / 🤘 held away from the menus | Pick the right hand's brush: Inflate / Dent / Smooth |
+| ✌️ Two fingers up, fingertips on the clay | Inflate |
+| ☝️ Index finger up, fingertip on the clay | Dent |
+| 🤘 Index + pinky up, sweeping over the clay | Smooth |
 | ✊ Fist over the object | **Pick up and place.** Put your open hand over the object, close your fist to pick it up (it glows blue), move left/right/up/down, push toward or pull away from the camera for depth, then open your hand to put it down. A dashed line to a ring on the floor shows where it is; a fist away from the object does nothing |
 
-**Right hand (orange cursor): sculpt**
+**Orange hand (right by default): menu tools**
 
 | Gesture | Action |
 |---|---|
 | 🤏 Pinch on the clay | Use the picked tool (Inflate, Dent, Smooth, Flatten…). Pinch + drag for Morph, Twist, Taper, Bend (← →), Scale, Color |
-| ✌️ Two fingers (index + middle up) | Inflate where your fingertip is |
-| ☝️ Index finger up | Dent where your fingertip is |
-| 🤘 Index + pinky up | Smooth: sweep it over bumps |
 | ✊ Fist on the surface | Grab the clay and pull it |
 | 👌 Thumb + middle + drag | ← → brush radius, ↑ ↓ strength |
 | ✋ Open hand | Hover only |
