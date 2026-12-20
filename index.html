@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Hand Sculpt</title>
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
   <script type="importmap">
     {
       "imports": {
@@ -46,7 +46,6 @@
       <button class="btn hx" data-action="wire" data-dwell>▦ Wire</button>
       <button class="btn hx" data-action="shading" data-dwell>◆ Flat</button>
       <button class="btn hx" data-action="calibrate" data-dwell>✋ Calibrate</button>
-      <button class="btn hx" data-action="swap">⇄ R sculpts</button>
       <button class="btn hx" data-action="export">⬇ OBJ</button>
     </div>
   </div>
@@ -105,6 +104,7 @@
       <p id="calibMsg"></p>
       <div class="bar"><i id="calibBar"></i></div>
       <button class="btn" id="calibSkip" data-action="calibSkip">Skip (Esc): keep last calibration</button>
+      <button class="btn" data-action="flipHands">Colours wrong? Swap hands (X)</button>
       <p class="fine">Runs each time the camera starts. Redo it any time with "✋ Calibrate" in the left menu.</p>
     </div>
   </div>
@@ -142,10 +142,10 @@
         <button class="btn primary hx" data-action="camera">📷 Start hand tracking</button>
         <button class="btn hx" data-action="help">Use the mouse for now</button>
       </div>
-      <p class="fine">Hands mixed up? Press "✋ Calibrate" in the left menu. Video stays on your device; tracking runs locally with MediaPipe.</p>
+      <p class="fine">Hands mixed up (left hand should be blue <b>L</b>, right hand orange <b>R</b>)? Press "✋ Calibrate" in the left menu, or press <b>X</b> / click <button class="btn" data-action="flipHands">Swap hands</button>. Video stays on your device; tracking runs locally with MediaPipe.</p>
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=10"></script>
+  <script type="module" src="js/main.js?v=11"></script>
 </body>
 </html>

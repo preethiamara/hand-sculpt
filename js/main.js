@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { MorphMesh, SHAPES, SHAPE_ICONS } from './morph.js?v=10';
-import { HandTracker } from './hands.js?v=10';
-import { GESTURE_LABEL } from './gestures.js?v=10';
+import { MorphMesh, SHAPES, SHAPE_ICONS } from './morph.js?v=11';
+import { HandTracker } from './hands.js?v=11';
+import { GESTURE_LABEL } from './gestures.js?v=11';
 
 // Shown in the top bar so you can tell at a glance which version the browser is running.
 // Bump this (and the ?v= on the imports and in index.html) whenever the code changes.
-const VERSION = 'v10 · blue picks 5 tools, orange sculpts';
+const VERSION = 'v11 · left blue, right orange';
 
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -501,11 +501,12 @@ const ACTIONS = {
     $('[data-action=shading]').textContent = material.flatShading ? '◆ Flat' : '● Smooth';
     toast(material.flatShading ? 'Flat shading: faceted' : 'Smooth shading');
   },
-  swap: () => {
-    tracker.swap = !tracker.swap;
-    $('[data-action=swap]').textContent = tracker.swap ? '⇄ L sculpts' : '⇄ R sculpts';
+  // Mouse/keyboard only (X key): flips which hand is which if the colours are wrong, and remembers it.
+  flipHands: () => {
+    tracker.flipHands();
     endOp('nav'); endOp('sculpt');
-    toast(tracker.swap ? 'Right hand navigates, left hand sculpts' : 'Left hand navigates, right hand sculpts');
+    skipCalibration();
+    toast('Swapped: left hand = blue, right hand = orange');
   },
   help: () => $('#help').classList.toggle('show'),
   camera: startCamera,
@@ -540,18 +541,18 @@ function runCalibration() {
   endOp('nav'); endOp('sculpt');
   const card = $('#calib');
   card.classList.add('show');
-  $('#calibMsg').textContent = 'Raise only your RIGHT hand, palm facing the screen, and hold it still.';
+  $('#calibMsg').textContent = 'Raise only your RIGHT hand, out to your right side, palm facing the screen, and hold it still.';
   $('#calibBar').style.width = '0%';
   $('#calibSkip').style.display = tracker.calib ? '' : 'none';
   tracker.onCalib = (e) => {
     if (e.done) {
       card.classList.remove('show');
-      toast('✓ Calibrated: your right hand sculpts (orange)');
+      toast('✓ Calibrated: left hand = blue, right hand = orange');
       return;
     }
     $('#calibBar').style.width = `${Math.round(Math.min(1, e.progress) * 100)}%`;
     $('#calibMsg').textContent = e.hands > 1 ? 'Only one hand please: lower your left hand.'
-      : e.hands === 0 ? 'Raise only your RIGHT hand, palm facing the screen, and hold it still.' : 'Hold still…';
+      : e.hands === 0 ? 'Raise only your RIGHT hand, out to your right side, palm facing the screen.' : 'Hold still…';
   };
   tracker.startCalibration();
 }
@@ -625,9 +626,12 @@ function handleRole(role, data, now) {
 }
 
 function handleHands(hs, now) {
+  // Camera preview drawn like a mirror (a mirrored camera's picture is already flipped)
+  const vt = tracker.mirrored ? 'none' : '';
+  if ($('#video').style.transform !== vt) $('#video').style.transform = vt;
   if (tracker.calibrating) { $('#cursorL').classList.add('hidden'); $('#cursorR').classList.add('hidden'); return; }
-  const navData = tracker.swap ? hs.right : hs.left;
-  const sculptData = tracker.swap ? hs.left : hs.right;
+  const navData = hs.left;     // blue
+  const sculptData = hs.right; // orange
 
   if (navData || sculptData) {
     if (inputMode !== 'hand') { inputMode = 'hand'; document.body.classList.add('handmode'); endOp('nav'); endOp('sculpt'); }
@@ -733,6 +737,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'w') ACTIONS.wire();
   else if (k === 'f') ACTIONS.shading();
   else if (k === 'h' || k === '?') ACTIONS.help();
+  else if (k === 'x') ACTIONS.flipHands();
   else if (k === 'escape') { $('#help').classList.remove('show'); skipCalibration(); }
 });
 

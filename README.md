@@ -19,7 +19,7 @@ Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow c
 | Gesture | Action |
 |---|---|
 | ✋ Open hand | Point at the menus; hover ~0.65s on a tool, shape, view or display button to press it |
-| 🤏 Pinch on a button | Press it right away. Undo, Reset, ⇄ and OBJ only respond to a pinch, so they can't be hit by accident |
+| 🤏 Pinch on a button | Press it right away. Undo, Reset and OBJ only respond to a pinch, so they can't be hit by accident |
 | 🤏 Pinch + drag in space | Rotate: sideways turns around the vertical axis, up/down tips it. It stops where you let go, and settles onto the nearest 90° angle if you're within 12° (the readout shows the X/Y/Z angles) |
 | 🤏 Pinch + turn wrist | Roll around the view axis |
 | 🤙 Pinky up, other fingers folded (hold a moment) | Select Grab |
@@ -39,9 +39,11 @@ Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow c
 | ✋ Open hand | Hover only |
 
 Brushes act at your fingertip (or between thumb and index when pinching), not the palm. The right hand never presses menu buttons. The camera preview shows the gesture detected for each hand; bright fingertip dots mean "extended".
+**Which hand is which:** your left hand is always blue (**L** in the camera preview) and your right hand orange (**R**). With both hands up, the app goes by where they are (your right hand is the one on your right), so the colours can't swap mid-session. If they're ever wrong, press **X** (or *Swap hands* in the help or calibration card) and it's remembered.
+
 **Calibration:** every time you start the camera, the app asks you to raise only your right hand for about a second. That teaches it which hand is which on your camera. If you've calibrated before, you can press **Skip** (or Esc) to keep the last result. Redo it any time with **✋ Calibrate** in the left menu.
 
-**Display:** **▦ Wire** shows the mesh's wireframe over the surface; **◆ Flat / ● Smooth** switches between faceted and smooth shading. **⇄** swaps the two hands' jobs if you'd rather sculpt with your left hand.
+**Display:** **▦ Wire** shows the mesh's wireframe over the surface; **◆ Flat / ● Smooth** switches between faceted and smooth shading.
 
 The camera preview shows each hand's gesture and its pinch `gap`; a pinch registers below 0.32 (`PINCH_ON` in `gestures.js`).
 
