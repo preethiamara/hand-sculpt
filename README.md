@@ -19,7 +19,7 @@ Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow c
 |---|---|
 | ✋ Open hand | Point at the menus; hover ~0.65s on a tool, shape, view or display button to press it |
 | 🤏 Pinch on a button | Press it right away. Undo, Reset, ⇄ and OBJ only respond to a pinch, so they can't be hit by accident |
-| 🤏 Pinch + drag in space | Rotate (relative to your view, works at any angle; short inertia after release) |
+| 🤏 Pinch + drag in space | Rotate: sideways turns around the vertical axis, up/down tips it. It stops where you let go, and settles onto the nearest 90° angle if you're within 12° (the readout shows the X/Y/Z angles) |
 | 🤏 Pinch + turn wrist | Roll around the view axis |
 | ✊ Fist | Grab the object. It follows your hand left/right (X) and up/down (Y), and toward/away from the camera (Z). An XYZ gizmo and coordinates show while you hold it |
 
@@ -28,9 +28,9 @@ Open http://localhost:5173 in Chrome, click **Start hand tracking**, and allow c
 | Gesture | Action |
 |---|---|
 | ✊ Fist on the surface | Grab the clay and pull it |
-| ✌️ Two fingers | Inflate |
-| ☝️ Point | Dent |
-| 🖖 Three fingers | Smooth |
+| ✌️ Two fingers (index + middle up) | Inflate, while held over the surface |
+| ☝️ Index finger up | Dent, while held over the surface |
+| 🖖 Three fingers (index, middle, ring up) | Smooth: sweep it over bumps |
 | 🤏 Pinch + drag | Tool chosen in the menu: Morph, Twist, Taper, Bend (← →), Scale, Color, Flatten |
 | 👌 Thumb + middle + drag | ← → brush radius, ↑ ↓ strength |
 | ✋ Open hand | Hover only |
@@ -52,5 +52,5 @@ Keyboard: 1–5 brushes, M T Y B S C tools, `[` `]` brush size, W wireframe, F s
 - `js/morph.js`: shared-vertex mesh, shape morph targets, deformers, sculpt brushes, OBJ export
 - `js/main.js`: scene, per-hand operations, menus, readouts
 
-Tuning: `EXT_COS`/`CURL_COS`, `PINCH_ON`/`PINCH_OFF` in `gestures.js`; `MARGIN_X`/`MARGIN_Y` in `hands.js`; `DEPTH_GAIN`, `DWELL_MS`, `ROT_PER_PX`, `ROLL_DEADZONE` in `main.js`.
+Tuning: `EXT_COS`/`CURL_COS`, `PINCH_ON`/`PINCH_OFF` in `gestures.js`; `MARGIN_X`/`MARGIN_Y` in `hands.js`; `DEPTH_GAIN`, `DWELL_MS`, `ROT_PER_PX`, `ROLL_DEADZONE`, `SNAP_DEG`, `RELEASE_ROLLBACK_MS` in `main.js`.
 `window.handSculpt` exposes the tracker and mesh in the console for debugging.

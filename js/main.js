@@ -143,9 +143,11 @@ const ROT_PER_PX = 0.009;
 const ROLL_DEADZONE = 0.006;
 const _q = new THREE.Quaternion();
 function camAxis(x, y, z) { return new THREE.Vector3(x, y, z).applyQuaternion(camera.quaternion); }
-// Rotate around the *camera's* axes, so the object always turns the way your hand moves, whatever angle it is at.
+// Turntable rotation (like Blender): left/right turns around the true vertical axis, so a straight sideways
+// swipe is a clean Y turn; up/down tips toward/away from you; wrist roll spins around your line of sight.
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
 function applyRotation(yaw, pitch, roll) {
-  if (yaw) mesh.quaternion.premultiply(_q.setFromAxisAngle(camAxis(0, 1, 0), yaw));
+  if (yaw) mesh.quaternion.premultiply(_q.setFromAxisAngle(WORLD_UP, yaw));
   if (pitch) mesh.quaternion.premultiply(_q.setFromAxisAngle(camAxis(1, 0, 0), pitch));
   if (roll) mesh.quaternion.premultiply(_q.setFromAxisAngle(camAxis(0, 0, 1), roll));
   mesh.quaternion.normalize();
@@ -158,6 +160,39 @@ const VIEWS = {
   top: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
   angle: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.45, -0.7, 0)),
 };
+// The 24 orientations where the object's axes line up with the world axes (every 90° turn).
+const SNAP_DEG = 12;
+const SNAP_QUATS = (() => {
+  const out = [], H = Math.PI / 2;
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) for (let c = 0; c < 4; c++) {
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(a * H, b * H, c * H));
+    if (!out.some((o) => Math.abs(o.dot(q)) > 0.9999)) out.push(q);
+  }
+  return out;
+})();
+function nearestSnap(q) {
+  let best = null, bestDeg = 180;
+  for (const s of SNAP_QUATS) {
+    const deg = 2 * Math.acos(Math.min(1, Math.abs(q.dot(s)))) * 180 / Math.PI;
+    if (deg < bestDeg) { bestDeg = deg; best = s; }
+  }
+  return { q: best, deg: bestDeg };
+}
+// On release, settle onto the nearest 90° angle if you are close to one.
+function snapRotation() {
+  const { q, deg } = nearestSnap(mesh.quaternion);
+  if (deg > SNAP_DEG || deg < 0.05) return;
+  stopSpin();
+  state.qtween = { from: mesh.quaternion.clone(), to: q.clone(), t0: performance.now(), dur: 180 };
+  toast('⊡ Snapped to 90°');
+}
+const deg = (r) => Math.round(THREE.MathUtils.radToDeg(r)) || 0;
+function angleText() {
+  const e = new THREE.Euler().setFromQuaternion(mesh.quaternion, 'XYZ');
+  const near = nearestSnap(mesh.quaternion).deg <= SNAP_DEG;
+  return `🤏 X ${deg(e.x)}°  Y ${deg(e.y)}°  Z ${deg(e.z)}°${near ? '  ⊡ let go to snap' : ''}`;
+}
+
 function viewTo(name) {
   pushUndo(); stopSpin();
   state.qtween = { from: mesh.quaternion.clone(), to: VIEWS[name], t0: performance.now(), dur: 500 };
@@ -168,18 +203,39 @@ function viewTo(name) {
 // Each hand owns at most one operation at a time.
 const ops = { nav: null, sculpt: null };
 
-function beginRotate(src) { pushUndo(); stopSpin(); state.qtween = null; return { kind: 'rotate', src, last: null, roll: null }; }
+function beginRotate(src) {
+  pushUndo(); stopSpin(); state.qtween = null;
+  return { kind: 'rotate', src, last: null, roll: null, hist: [] };
+}
+const MOVE_DEADZONE_PX = 1.2;  // per-frame hand jitter smaller than this is ignored
+const RELEASE_ROLLBACK_MS = 110; // opening a pinch nudges the hand: undo the last ~0.1 s of motion on release
+// Keep a short trail of where the object was, so letting go can drop the motion caused by letting go.
+function recordHist(op, now) {
+  op.hist.push({ t: now, q: mesh.quaternion.clone(), pos: mesh.position.clone() });
+  while (op.hist.length > 2 && now - op.hist[0].t > 400) op.hist.shift();
+}
+function rollbackRelease(op, now) {
+  const h = op.hist;
+  if (!h || h.length < 2) return;
+  let k = h.length - 1;
+  while (k > 0 && now - h[k].t < RELEASE_ROLLBACK_MS) k--;
+  if (op.kind === 'rotate') mesh.quaternion.copy(h[k].q);
+  else mesh.position.copy(h[k].pos);
+}
 function updateRotate(op, p, roll, dt) {
   if (!op.last) { op.last = { ...p }; op.roll = roll; return; }
-  const yaw = (p.x - op.last.x) * ROT_PER_PX;
-  const pitch = (p.y - op.last.y) * ROT_PER_PX;
-  op.last = { ...p };
+  let ddx = p.x - op.last.x, ddy = p.y - op.last.y;
+  if (op.src === 'hand' && Math.hypot(ddx, ddy) < MOVE_DEADZONE_PX) { ddx = 0; ddy = 0; }
+  else op.last = { ...p };
+  const yaw = ddx * ROT_PER_PX;
+  const pitch = ddy * ROT_PER_PX;
   let r = 0;
   if (roll != null && op.roll != null) {
     const dr = roll - op.roll;
     if (Math.abs(dr) > ROLL_DEADZONE) { r = -dr; op.roll = roll; } // screen angles grow clockwise; 3D grows counter-clockwise
   }
   applyRotation(yaw, pitch, r);
+  if (op.src === 'hand') return; // no coasting after a hand lets go: it stops where you leave it
   const k = 1 - Math.exp(-dt * 20);
   const s = state.spin, inv = 1 / Math.max(dt, 1e-3);
   s.yaw += (yaw * inv - s.yaw) * k; s.pitch += (pitch * inv - s.pitch) * k; s.roll += (r * inv - s.roll) * k;
@@ -191,7 +247,7 @@ const DEPTH_DEADZONE = 0.04;
 const BOUNDS = { x: 6, yMin: FLOOR_Y + 0.6, yMax: 4.5 };
 function beginGrabMove(src, p, size) {
   pushUndo(); stopSpin();
-  return { kind: 'grabmove', src, pos0: mesh.position.clone(), world0: screenToPlane(p.x, p.y, mesh.position), s0: size, dzMouse: 0 };
+  return { kind: 'grabmove', src, pos0: mesh.position.clone(), world0: screenToPlane(p.x, p.y, mesh.position), s0: size, dzMouse: 0, hist: [] };
 }
 function updateGrabMove(op, p, size) {
   const w = screenToPlane(p.x, p.y, op.pos0);
@@ -478,7 +534,13 @@ const IDLE = new Set(['open', 'relaxed', 'point', 'peace', 'three']); // nav-han
 
 const uiAt = (x, y) => document.elementFromPoint(x, y)?.closest('.hx') || null;
 
-function endOp(role) { ops[role] = null; }
+function endOp(role) {
+  const op = ops[role];
+  ops[role] = null;
+  if (!op) return;
+  if (op.src === 'hand' && (op.kind === 'rotate' || op.kind === 'grabmove')) rollbackRelease(op, performance.now());
+  if (op.kind === 'rotate') snapRotation();
+}
 
 function startNavGesture(g) {
   const h = hands.nav;
@@ -616,6 +678,7 @@ function runOps(dt) {
     const p = opPoint(n, 'nav');
     if (n.kind === 'rotate') updateRotate(n, p, n.src === 'hand' ? hands.nav.roll : null, dt);
     else if (n.kind === 'grabmove') updateGrabMove(n, p, n.src === 'hand' ? hands.nav.size : null);
+    if (n.hist) recordHist(n, performance.now());
   } else {
     // Inertia after letting go of a rotation
     const s = state.spin, decay = Math.exp(-dt * 3.5);
@@ -676,7 +739,8 @@ function updateReadout() {
   const s = ops.sculpt, n = ops.nav;
   showReadout($('#readout'), readout(s), s && opPoint(s, 'sculpt'));
   const navText = n?.kind === 'grabmove'
-    ? `✊ X ${mesh.position.x.toFixed(2)}  Y ${mesh.position.y.toFixed(2)}  Z ${mesh.position.z.toFixed(2)}` : '';
+    ? `✊ X ${mesh.position.x.toFixed(2)}  Y ${mesh.position.y.toFixed(2)}  Z ${mesh.position.z.toFixed(2)}`
+    : n?.kind === 'rotate' ? angleText() : '';
   showReadout($('#readoutL'), navText, n && opPoint(n, 'nav'));
 }
 

@@ -17,8 +17,15 @@ export function fingerStates(W, prev = [true, true, true, true]) {
   return FINGERS.map(([m, p, t], k) => {
     const a = sub(W[p], W[m]), b = sub(W[t], W[p]);
     const c = dot(a, b) / (len(a) * len(b) || 1);
-    if (c > EXT_COS) return true;
-    if (c < CURL_COS) return false;
+    // Folded: the fingertip has come back toward the wrist past its middle joint.
+    const folded = dist(W[t], W[0]) < dist(W[p], W[0]) * 1.08;
+    if (c > EXT_COS && !folded) return true;
+    if (c < CURL_COS || folded) return false;
+    // Half-bent: lean on how far the tip reaches out from the knuckle rather than the old state,
+    // so a lazily tucked ring/pinky still counts as down for ✌️ and ☝️.
+    const reach = dist(W[t], W[m]) / (dist(W[p], W[m]) + dist(W[t], W[p]) || 1);
+    if (reach > 0.9) return true;
+    if (reach < 0.8) return false;
     return prev[k];
   });
 }
